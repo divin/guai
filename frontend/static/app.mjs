@@ -47,14 +47,15 @@ function escapeHtml(value) {
 }
 
 function initTheme() {
-  let theme = localStorage.getItem("guai-theme") || "dark";
+  // Kohaku theme names; legacy stored values ("dark"/"light") map to coal.
+  let theme = localStorage.getItem("guai-theme") === "light" ? "paper" : "coal";
   document.documentElement.dataset.theme = theme;
-  document.getElementById("theme-toggle").textContent = theme === "dark" ? "☀" : "☾";
+  document.getElementById("theme-toggle").textContent = theme === "coal" ? "☀" : "☾";
   document.getElementById("theme-toggle").addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    const next = document.documentElement.dataset.theme === "coal" ? "paper" : "coal";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("guai-theme", next);
-    document.getElementById("theme-toggle").textContent = next === "dark" ? "☀" : "☾";
+    document.getElementById("theme-toggle").textContent = next === "coal" ? "☀" : "☾";
   });
 }
 

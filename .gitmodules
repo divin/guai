@@ -1,3 +1,6 @@
 [submodule "web/sass/kohaku"]
 	path = web/sass/kohaku
 	url = https://github.com/divin/kohaku.git
+[submodule "frontend/sass/kohaku"]
+	path = frontend/sass/kohaku
+	url = https://github.com/divin/kohaku.git

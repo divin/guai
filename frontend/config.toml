@@ -1,4 +1,5 @@
 base_url = "/"
+compile_sass = true
 title = "GUAI"
 
 [extra]

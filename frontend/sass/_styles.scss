@@ -1,22 +1,17 @@
 :root {
-  --bg: #0f1115;
-  --panel: #171a21;
-  --panel2: #1d212b;
-  --fg: #e6e8ee;
-  --muted: #8a91a0;
-  --accent: #4cc38a;
+  // Aliases onto the kohaku tokens (loaded in main.scss), which follow the
+  // active theme (coal by default, user-switchable to paper).
+  --panel: var(--surface);
+  --fg: var(--ink);
+  --danger: var(--error);
+
+  // Secondary surface: a faint lift over the panel.
+  --panel2: color-mix(in srgb, var(--ink) 6%, var(--surface));
+
+  // Project-local secondary data color (forecast bands, pending chips,
+  // live-card highlight, links). Deliberately not a kohaku token: it is a
+  // data-vis hue, not an accent.
   --accent2: #5b8cff;
-  --danger: #ff6b6b;
-  --warn: #ffb454;
-  --border: #2a2f3a;
-}
-html[data-theme="light"] {
-  --bg: #f5f6f8;
-  --panel: #ffffff;
-  --panel2: #eef0f4;
-  --fg: #1b1f27;
-  --muted: #5a6170;
-  --border: #d8dce4;
 }
 * { box-sizing: border-box; }
 body {
