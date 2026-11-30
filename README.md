@@ -140,3 +140,7 @@ GUAI is a playful nod to the Japanese word 具合 (*guai*), “condition” or �
 
 - Pixel icons by [Nikoichu](https://nikoichu.itch.io/pixel-icons).
 - [Pebble watch](https://repebble.com/watch) and [PebbleOS](https://github.com/coredevices/pebbleos).
+
+## 📄 License
+
+Licensed under the GNU Affero General Public License v3.0 — see [LICENSE](LICENSE).
