@@ -14,7 +14,16 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="{{ config.base_url }}">
     <link rel="icon" href="{{ get_url(path='favicon.svg') }}">
+    <script>
+        // Pre-paint theme restore: apply the stored kohaku theme before the
+        // stylesheet renders so a reload never flashes the default.
+        try {
+            const stored = localStorage.getItem("kohaku-theme");
+            if (stored) document.documentElement.dataset.theme = stored;
+        } catch {}
+    </script>
     <link rel="stylesheet" href="{{ get_url(path='main.css') }}">
+    <script defer src="{{ get_url(path='theme-switch.js') }}"></script>
 </head>
 <body>
     {% block content %}{% endblock %}
@@ -25,6 +34,14 @@
             <a href="{{ link.url }}">{{ link.name }}</a>
             {% endfor %}
         </nav>
+        <label class="theme-field">
+            Theme
+            <select data-set-theme aria-label="Theme">
+                <option value="paper">Paper</option>
+                <option value="dusk">Dusk</option>
+                <option value="coal">Coal</option>
+            </select>
+        </label>
     </footer>
 </body>
 </html>

@@ -295,6 +295,24 @@ footer {
         align-items: center;
         font-size: 0.9rem;
     }
+
+    // Theme switcher (kohaku theme-switch.js).
+    .theme-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        font-size: 0.8rem;
+        color: var(--muted);
+    }
+
+    select {
+        font: inherit;
+        padding: 0.35rem 0.5rem;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: var(--bg-color);
+        color: var(--text-color);
+    }
 }
 
 /* --- Desktop enhancements ---------------------------------------------- */
