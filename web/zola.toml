@@ -15,11 +15,7 @@ generate_sitemap = true
 theme = "catppuccin-mocha"
 
 [extra]
-accent_color = "#36b79f"
-text_color = "#f2f4f7"
-bg_color = "#0b0d12"
-surface_color = "#151922"
-border_color = "#2c333d"
+theme_color = "#282320"
 footer_text = "GUAI · Gather · Understand · Anticipate · Insights"
 
 [[extra.social_links]]

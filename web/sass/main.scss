@@ -1,5 +1,17 @@
-/* Uses CSS custom properties (--accent-color, etc.) set in templates/base.html
-   from zola.toml [extra], so colors are configurable without touching styles. */
+/* Design tokens: the kohaku design system (vendored submodule) supplies the
+   three themes (paper / dusk / coal); the default theme (dusk) is set via
+   html[data-theme="dusk"] in templates/base.html. The alias block below maps
+   this site's historical token names onto the kohaku tokens. */
+
+@use "kohaku/sass/tokens";
+
+:root {
+    --accent-color: var(--accent);
+    --text-color: var(--ink);
+    --bg-color: var(--bg);
+    --surface-color: var(--surface);
+    --border-color: var(--border);
+}
 
 *,
 *::before,
