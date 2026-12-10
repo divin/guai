@@ -93,8 +93,17 @@ test("once requires a date", () => {
   assert.ok(errors.scheduled_at);
 });
 
+test("daily check-ins ignore the answer window", () => {
+  const f = base(); // repeat: daily
+  f.due_window = 2; // out of range — coerced, not an error
+  const { errors, form } = validateCheckinForm(f);
+  assert.equal(errors.due_window, undefined);
+  assert.equal(form.due_window, 60);
+});
+
 test("due window and reminder bounds", () => {
   const f = base();
+  f.repeat = "weekly";
   f.due_window = 2;
   assert.ok(validateCheckinForm(f).errors.due_window);
   const g = base();

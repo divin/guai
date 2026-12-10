@@ -42,7 +42,7 @@ export const Checkins = {
             ${typeBadge(d.answer_type)}
             ${d.active ? "" : `<span class="chip missed">inactive</span>`}
           </div>
-          <p class="muted" style="margin:0.4rem 0">${scheduleSummary(d.schedule)} · window ${d.due_window_minutes}m ${d.reminder_minutes ? `· reminder ${d.reminder_minutes}m` : ""}</p>
+          <p class="muted" style="margin:0.4rem 0">${scheduleSummary(d.schedule)} · ${d.schedule?.repeat === "daily" ? "answerable until midnight" : `window ${d.due_window_minutes}m`} ${d.reminder_minutes ? `· reminder ${d.reminder_minutes}m` : ""}</p>
           <p class="row" style="margin:0.4rem 0">
             <span class="chip pending">${c.pending || 0} pending</span>
             <span class="chip answered">${c.answered || 0} answered</span>
@@ -184,9 +184,10 @@ export const Checkins = {
             <input name="scheduled_at" value="${form.scheduled_at}" style="width:100%">
           </label>
           <div class="row">
-            <label class="field"><span class="t">Answer window (minutes, 5–1440)</span><input type="number" name="due_window" value="${form.due_window}" min="5" max="1440"></label>
-            <label class="field"><span class="t">Reminder (minutes, 0=off/10–1440)</span><input type="number" name="reminder" value="${form.reminder}" min="0" max="1440"></label>
+            <label class="field" id="window-field" ${form.repeat === "daily" ? "hidden" : ""}><span class="t">Answer window (minutes, 5–1440)</span><input type="number" name="due_window" value="${form.due_window}" min="5" max="1440"></label>
+            <label class="field"><span class="t" id="reminder-label">${form.repeat === "daily" ? "Reminder (minutes before midnight, 0=off/10–1440)" : "Reminder (minutes, 0=off/10–1440)"}</span><input type="number" name="reminder" value="${form.reminder}" min="0" max="1440"></label>
           </div>
+          <p class="muted" id="daily-window-note" ${form.repeat === "daily" ? "" : "hidden"}>Daily check-ins stay answerable until you answer them, and expire at midnight (local time).</p>
           <div id="form-errors"></div>
           <div class="row" style="margin-top:0.8rem">
             <button class="btn primary" type="submit">Save</button>
@@ -208,6 +209,12 @@ export const Checkins = {
         host.querySelector("#times-field").hidden = val === "once";
         host.querySelector("#days-field").hidden = val !== "weekly";
         host.querySelector("#once-field").hidden = val !== "once";
+        host.querySelector("#window-field").hidden = val === "daily";
+        host.querySelector("#daily-window-note").hidden = val !== "daily";
+        host.querySelector("#reminder-label").textContent =
+          val === "daily"
+            ? "Reminder (minutes before midnight, 0=off/10–1440)"
+            : "Reminder (minutes, 0=off/10–1440)";
       }),
     );
     host.querySelector("#cancel-edit").addEventListener("click", () => (host.innerHTML = ""));

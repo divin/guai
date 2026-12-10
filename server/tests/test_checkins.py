@@ -171,19 +171,26 @@ async def test_tick_materialises_daily_and_is_idempotent(settings, migrated_db_p
         )
         now = datetime(2026, 10, 19, 9, 30, tzinfo=UTC)  # both due, both within window
         await checkins.tick(settings, db, now)
-        assert await _counts(db) == 2
+        # today's two occurrences pending; the lookback backfilled Oct 17/18 as missed
+        assert await _counts(db, "pending") == 2
+        assert await _counts(db, "missed") == 4
         await checkins.tick(settings, db, now)  # duplicate tick -> no new instances
-        assert await _counts(db) == 2
+        assert await _counts(db, "pending") == 2
+        assert await _counts(db, "missed") == 4
     finally:
         await db.dispose()
 
 
 async def test_tick_skips_expired_occurrences(settings, migrated_db_path):
+    # weekly keeps the minute-window, so a late materialisation can expire on arrival
     db = Database(migrated_db_path)
     try:
-        await checkins.create_definition(
-            db, checkins_schema(_def_payload(times=("09:00",), due_window_minutes=10))
+        payload = _def_payload(
+            times=("09:00",),
+            schedule={"repeat": "weekly", "days": [1], "times": ["09:00"]},
+            due_window_minutes=10,
         )
+        await checkins.create_definition(db, checkins_schema(payload))
         now = datetime(2026, 10, 19, 12, 0, tzinfo=UTC)
         await checkins.tick(settings, db, now)
         assert await _counts(db) == 0  # 09:00 + 10 min < 12:00 -> expired on arrival
@@ -224,11 +231,15 @@ async def test_tick_once_auto_deactivates(settings, migrated_db_path):
 
 
 async def test_tick_marks_missed_at_boundary(settings, migrated_db_path):
+    # weekly keeps the minute-window; daily check-ins expire at midnight instead
     db = Database(migrated_db_path)
     try:
-        await checkins.create_definition(
-            db, checkins_schema(_def_payload(times=("09:00",), due_window_minutes=60))
+        payload = _def_payload(
+            times=("09:00",),
+            schedule={"repeat": "weekly", "days": [1], "times": ["09:00"]},
+            due_window_minutes=60,
         )
+        await checkins.create_definition(db, checkins_schema(payload))
         due_at = datetime(2026, 10, 19, 9, 0, tzinfo=UTC)
         # create the instance first
         await checkins.tick(settings, db, due_at)
@@ -249,14 +260,21 @@ async def test_tick_timezone_conversion(settings, migrated_db_path):
         await checkins.create_definition(db, checkins_schema(_def_payload(times=("09:00",))))
         now = datetime(2026, 7, 1, 7, 30, tzinfo=UTC)  # summer, shortly after 09:00 Berlin
         await checkins.tick(tz_settings, db, now)
-        assert await _counts(db) == 1
+        # today's occurrence is pending; the lookback backfilled Jun 29/30 as missed
+        assert await _counts(db, "pending") == 1
+        assert await _counts(db, "missed") == 2
         from sqlalchemy import select
 
         from guai_hub.models import CheckinInstance
 
         async with db.session_factory() as s:
-            inst = (await s.execute(select(CheckinInstance).limit(1))).scalar_one()
-            assert inst.scheduled_local == "2026-07-01T09:00:00"
+            inst = (
+                await s.execute(
+                    select(CheckinInstance).where(
+                        CheckinInstance.scheduled_local == "2026-07-01T09:00:00"
+                    )
+                )
+            ).scalar_one()
             assert inst.scheduled_utc == "2026-07-01T07:00:00Z"
     finally:
         await db.dispose()
@@ -380,7 +398,11 @@ def test_answer_types_and_validation(client, settings, migrated_db_path):
 def test_answer_after_missed_is_410(client, settings, migrated_db_path):
     import asyncio
 
-    client.post("/api/checkins", json=_def_payload(due_window_minutes=5)).json()
+    weekly = _def_payload(
+        schedule={"repeat": "weekly", "days": [1], "times": ["09:00"]},
+        due_window_minutes=5,
+    )
+    client.post("/api/checkins", json=weekly).json()
     db = Database(migrated_db_path)
     # instance due at 09:00 with a 5 min window; at 09:10 it is missed
     asyncio.run(checkins.tick(settings, db, datetime(2026, 10, 19, 9, 0, tzinfo=UTC)))
@@ -399,6 +421,125 @@ def test_answer_after_missed_is_410(client, settings, migrated_db_path):
         headers=auth(),
     )
     assert resp.status_code == 410
+
+
+# --- Daily midnight expiry -------------------------------------------------
+
+
+def _daily_payload(times=("09:00",), **overrides):
+    return _def_payload(times=times, **overrides)
+
+
+async def test_daily_stays_pending_past_window_until_midnight(settings, migrated_db_path):
+    db = Database(migrated_db_path)
+    try:
+        await checkins.create_definition(
+            db, checkins_schema(_daily_payload(times=("09:00",), due_window_minutes=10))
+        )
+        await checkins.tick(settings, db, datetime(2026, 10, 19, 9, 5, tzinfo=UTC))
+        # the tick's 3-day lookback backfills the two prior days as missed
+        assert await _counts(db, "pending") == 1
+        assert await _counts(db, "missed") == 2
+        # long past the minute-window: still answerable (backfilled prior days
+        # from the lookback window stay missed)
+        await checkins.tick(settings, db, datetime(2026, 10, 19, 23, 0, tzinfo=UTC))
+        assert await _counts(db, "pending") == 1
+        assert await _counts(db, "missed") == 2
+        # at next midnight the answer window closes
+        await checkins.tick(settings, db, datetime(2026, 10, 20, 0, 0, tzinfo=UTC))
+        assert await _counts(db, "missed") == 3
+        assert await _counts(db, "pending") == 0
+    finally:
+        await db.dispose()
+
+
+def test_daily_pending_due_by_is_next_midnight(client, settings, migrated_db_path):
+    import asyncio
+
+    client.post("/api/checkins", json=_daily_payload(times=("09:00",))).json()
+    db = Database(migrated_db_path)
+    asyncio.run(checkins.tick(settings, db, datetime(2026, 10, 19, 9, 0, tzinfo=UTC)))
+    asyncio.run(db.dispose())
+
+    pending = client.get("/api/checkins/pending", headers=auth()).json()
+    assert len(pending) == 1
+    # settings run with TZ=UTC, so the deadline is midnight UTC
+    assert pending[0]["due_by"] == "2026-10-20T00:00:00Z"
+
+
+def test_daily_answer_allowed_late_in_day(client, settings, migrated_db_path):
+    import asyncio
+
+    client.post("/api/checkins", json=_daily_payload(times=("09:00",))).json()
+    db = Database(migrated_db_path)
+    # 23:00: still answerable even though the due_window is long gone
+    asyncio.run(checkins.tick(settings, db, datetime(2026, 10, 19, 23, 0, tzinfo=UTC)))
+    asyncio.run(db.dispose())
+
+    pending = client.get("/api/checkins/pending", headers=auth()).json()
+    instance_id = pending[0]["instance_id"]
+    ok = client.post(
+        f"/api/checkins/instances/{instance_id}/responses",
+        json={"boolean": True},
+        headers=auth(),
+    )
+    assert ok.status_code == 200
+
+
+async def test_daily_reminder_fires_before_midnight(settings, migrated_db_path, monkeypatch):
+    from guai_hub.services import pushover
+
+    sent: list[str] = []
+
+    async def fake_send(s):
+        sent.append("ping")
+
+    monkeypatch.setattr(pushover, "enabled", lambda s: True)
+    monkeypatch.setattr(pushover, "send", fake_send)
+
+    db = Database(migrated_db_path)
+    try:
+        await checkins.create_definition(
+            db, checkins_schema(_daily_payload(times=("09:00",), reminder_minutes=240))
+        )
+        # 19:59: only the creation ping; the reminder (midnight - 240 min =
+        # 20:00) has not fired yet
+        await checkins.tick(settings, db, datetime(2026, 10, 19, 19, 59, tzinfo=UTC))
+        assert len(sent) == 1
+        # 20:00: the pre-midnight reminder fires, exactly once
+        await checkins.tick(settings, db, datetime(2026, 10, 19, 20, 0, tzinfo=UTC))
+        assert len(sent) == 2
+        await checkins.tick(settings, db, datetime(2026, 10, 19, 21, 0, tzinfo=UTC))
+        assert len(sent) == 2
+    finally:
+        await db.dispose()
+
+
+async def test_daily_backfill_after_midnight_materialises_as_missed(
+    settings, migrated_db_path, monkeypatch
+):
+    from guai_hub.services import pushover
+
+    sent: list[int] = []
+
+    async def fake_send(s):
+        sent.append(1)
+
+    monkeypatch.setattr(pushover, "enabled", lambda s: True)
+    monkeypatch.setattr(pushover, "send", fake_send)
+
+    db = Database(migrated_db_path)
+    try:
+        await checkins.create_definition(db, checkins_schema(_daily_payload(times=("09:00",))))
+        # first tick after yesterday's occurrence: all lookback days (Oct 17-19)
+        # have their midnight deadline in the past -> materialise as missed
+        await checkins.tick(settings, db, datetime(2026, 10, 20, 8, 0, tzinfo=UTC))
+        assert await _counts(db, "missed") == 3
+        assert await _counts(db, "pending") == 0
+        # a missed backfill never pings "a check-in is waiting"
+        assert sent == []
+    finally:
+        await db.dispose()
 
 
 def checkins_schema(payload):

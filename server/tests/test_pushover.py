@@ -88,7 +88,11 @@ async def test_due_notification_is_generic_and_records_sent(monkeypatch, migrate
         assert "waiting in the GUAI app" in body["message"]
         assert body["token"] == "pt" and body["user"] == "pu"
 
-        sent = await _field(db, "SELECT pushover_sent_at FROM checkin_instances LIMIT 1")
+        # the pending (today's) instance records the sent ping; backfilled
+        # missed days from the lookback window never get one
+        sent = await _field(
+            db, "SELECT pushover_sent_at FROM checkin_instances WHERE status = 'pending'"
+        )
         assert sent is not None
     finally:
         await db.dispose()
@@ -113,8 +117,8 @@ async def test_pushover_failure_does_not_break_tick(monkeypatch, migrated_db_pat
     try:
         await checkins.create_definition(db, _def())
         await checkins.tick(settings, db, datetime(2026, 10, 19, 9, 0, tzinfo=UTC))
-        # instance still created despite the failed push
-        count = await _field(db, "SELECT COUNT(*) FROM checkin_instances")
+        # today's instance still created despite the failed push
+        count = await _field(db, "SELECT COUNT(*) FROM checkin_instances WHERE status = 'pending'")
         assert count == 1
     finally:
         await db.dispose()
@@ -125,7 +129,13 @@ async def test_reminder_sent_exactly_once(monkeypatch, migrated_db_path):
     settings = _settings(migrated_db_path, pushover_token="pt", pushover_user="pu")
     db = Database(migrated_db_path)
     try:
-        await checkins.create_definition(db, _def(reminder_minutes=10))
+        # weekly keeps the reminder-after-scheduled semantics; daily check-ins
+        # remind before their midnight deadline instead (see test_checkins)
+        weekly = _def(
+            reminder_minutes=10,
+            schedule={"repeat": "weekly", "days": [1], "times": ["09:00"]},
+        )
+        await checkins.create_definition(db, weekly)
         t9 = datetime(2026, 10, 19, 9, 0, tzinfo=UTC)
         await checkins.tick(settings, db, t9)  # due notification
         await checkins.tick(settings, db, datetime(2026, 10, 19, 9, 11, tzinfo=UTC))  # reminder

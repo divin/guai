@@ -21,7 +21,7 @@ flowchart LR
     I --> D[Web dashboard<br/>trusted LAN only]
 ```
 
-The **watchface** reads Pebble's Health API each minute, sends snapshots to its JS layer, and uploads them (`POST /api/sync`, bearer token) with offline buffering and idempotent upserts. The **server** runs a one-minute tick in your timezone that materialises due check-in instances, marks missed ones after their answer window, and fires a *generic* Pushover ping. The **check-in app** pulls pending questions one at a time — toggle, stepper, or option list — and submits the answer straight from the watch. The **dashboard** (Zola + vanilla JS, hand-rolled SVG charts) aggregates everything per local day, computes statistics, and plots correlations.
+The **watchface** reads Pebble's Health API each minute, sends snapshots to its JS layer, and uploads them (`POST /api/sync`, bearer token) with offline buffering and idempotent upserts. The **server** runs a one-minute tick in your timezone that materialises due check-in instances, marks missed ones after their answer deadline — daily check-ins stay answerable until midnight (local), everything else until its answer window closes — and fires a *generic* Pushover ping. The **check-in app** pulls pending questions one at a time — toggle, stepper, or option list — and submits the answer straight from the watch. The **dashboard** (Zola + vanilla JS, hand-rolled SVG charts) aggregates everything per local day, computes statistics, and plots correlations.
 
 ## ✨ Features
 
@@ -90,7 +90,7 @@ GUAI is installed with the current official app (Core Devices **"Pebble"** / **"
 
 Both apps ask once for a **Server URL** and the **token** from your `.env`. At home that is the **device instance** (e.g. `http://192.168.1.10:8081`); away from home, expose `guai-device` via an HTTPS reverse proxy and point the apps at that URL — the internal instance stays on your LAN. To (re)configure, tap the **⚙️ settings** icon next to the app in the Pebble mobile app and save the same fields. The watchface settings also include the lost-watch alert toggle, disconnect timeout, and contact message. From then on the watchface snapshots and uploads every minute (adjustable in the settings, 1–60 minutes) while displayed and buffers offline data; the check-in app polls on open.
 
-A check-in is worth defining when you want to remember something repeatedly: `Did you take your medication?` (boolean, daily 09:00 + 21:00), `How is your energy today?` (scale 1–10), `Headache?` (`No headache / Mild / Severe`). Each definition has an answer window (default 60 min — after that the instance is recorded as *missed*, which is itself data) and an optional single reminder ping.
+A check-in is worth defining when you want to remember something repeatedly: `Did you take your medication?` (boolean, daily 09:00 + 21:00), `How is your energy today?` (scale 1–10), `Headache?` (`No headache / Mild / Severe`). Each definition has an answer deadline and an optional single reminder ping. Daily check-ins stay answerable on the watch until you answer them or the day ends: they expire at midnight (local), after which the instance is recorded as *missed* — which is itself data. Weekly and once-only check-ins use an answer window (default 60 min). The reminder is a single Pushover ping: for daily check-ins it fires a set number of minutes *before* midnight (e.g. 240 → 20:00), for other schedules a set number of minutes after the scheduled time.
 
 ## 📊 Dashboard
 

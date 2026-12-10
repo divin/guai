@@ -85,7 +85,13 @@ export function validateCheckinForm(form) {
       errors.scheduled_at = "Use YYYY-MM-DDTHH:MM.";
     }
   }
-  if (!(form.due_window >= 5 && form.due_window <= 1440)) errors.due_window = "5–1440 minutes.";
+  if (form.repeat === "daily") {
+    // the server still requires a numeric window, but ignores it for daily
+    // check-ins (they expire at midnight)
+    if (!(form.due_window >= 5 && form.due_window <= 1440)) form.due_window = 60;
+  } else if (!(form.due_window >= 5 && form.due_window <= 1440)) {
+    errors.due_window = "5–1440 minutes.";
+  }
   if (form.reminder !== 0 && !(form.reminder >= 10 && form.reminder <= 1440)) {
     errors.reminder = "0 (off) or 10–1440 minutes.";
   }

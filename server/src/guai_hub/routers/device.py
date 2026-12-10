@@ -35,7 +35,7 @@ async def sync(payload: SyncPayload, session: AsyncSession = Depends(get_db)) ->
 @router.get("/checkins/pending", dependencies=[Depends(require_token)])
 async def pending_checkins(request: Request) -> list[dict]:
     """Due check-in instances for the check-in app, one submission allowed each."""
-    return await checkins.list_pending(request.app.state.db)
+    return await checkins.list_pending(request.app.state.db, request.app.state.settings.timezone)
 
 
 @router.post("/checkins/instances/{instance_id}/responses", dependencies=[Depends(require_token)])

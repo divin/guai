@@ -1,6 +1,6 @@
 [project]
 name = "guai-hub"
-version = "1.8.1"
+version = "1.8.2"
 description = "GUAI self-hosted health platform — server (Gather & Understand)"
 readme = "README.md"
 authors = [

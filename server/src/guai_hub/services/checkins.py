@@ -53,6 +53,29 @@ def _parse_time(hhmm: str) -> dtime:
     return datetime.strptime(hhmm, "%H:%M").time()
 
 
+def _schedule_of(defn: CheckinDefinition) -> Schedule | None:
+    """Parsed schedule for a definition, or None if its JSON is broken."""
+    try:
+        return Schedule.model_validate(json.loads(defn.schedule))
+    except Exception:  # noqa: BLE001 - a bad schedule must not break reads
+        return None
+
+
+def _due_utc(sched_utc: str, defn: CheckinDefinition, schedule: Schedule | None, tz) -> datetime:
+    """Answer deadline (aware UTC) for an instance.
+
+    Daily check-ins stay answerable until the next local midnight (the
+    per-definition ``due_window_minutes`` does not apply to them); every other
+    repeat closes at ``scheduled + due_window_minutes``.
+    """
+    scheduled = from_utc_iso(sched_utc)
+    if schedule is not None and schedule.repeat == REPEAT_DAILY:
+        local = scheduled.astimezone(tz)
+        next_midnight = datetime.combine(local.date() + timedelta(days=1), dtime.min)
+        return next_midnight.replace(tzinfo=tz).astimezone(UTC)
+    return scheduled + timedelta(minutes=defn.due_window_minutes)
+
+
 def occurrences(schedule: Schedule, start_local: datetime, end_local: datetime) -> list[datetime]:
     """All naive-local datetimes for this schedule in [start_local, end_local]."""
     result: list[datetime] = []
@@ -238,7 +261,7 @@ async def list_responses(
 # --- Device endpoints ------------------------------------------------------
 
 
-async def list_pending(db: Database) -> list[dict]:
+async def list_pending(db: Database, tz=None) -> list[dict]:
     async with db.session_factory() as session:
         stmt = (
             select(CheckinInstance, CheckinDefinition)
@@ -248,7 +271,7 @@ async def list_pending(db: Database) -> list[dict]:
         )
         out = []
         for inst, defn in (await session.execute(stmt)).all():
-            due = from_utc_iso(inst.scheduled_utc) + timedelta(minutes=defn.due_window_minutes)
+            due = _due_utc(inst.scheduled_utc, defn, _schedule_of(defn), tz or UTC)
             out.append(
                 {
                     "instance_id": inst.id,
@@ -359,9 +382,22 @@ async def _materialise_instances(settings: Settings, db: Database, now: datetime
                 sched_utc = to_utc_iso(local_dt, tz)
                 if (defn.id, sched_utc) in existing:
                     continue
-                due = from_utc_iso(sched_utc) + timedelta(minutes=defn.due_window_minutes)
-                if due < now:  # expired on arrival (e.g. after downtime) — skip
+                due = _due_utc(sched_utc, defn, schedule, tz)
+                if due < now:  # expired on arrival (e.g. after downtime)
                     existing.add((defn.id, sched_utc))
+                    if schedule.repeat == REPEAT_DAILY:
+                        # A daily check-in backfilled past its midnight deadline
+                        # materialises as missed so the day shows up in history
+                        # honestly (and never pings "a check-in is waiting").
+                        session.add(
+                            CheckinInstance(
+                                definition_id=defn.id,
+                                scheduled_local=local_dt.isoformat(timespec="seconds"),
+                                scheduled_utc=sched_utc,
+                                status=STATUS_MISSED,
+                                missed_at=utc_now_iso(),
+                            )
+                        )
                     continue
                 instance = CheckinInstance(
                     definition_id=defn.id,
@@ -398,9 +434,10 @@ async def _mark_missed(settings: Settings, db: Database, now: datetime) -> None:
             .all()
         )
         for inst in rows:
-            # due window comes from the *current* definition (the defn may have changed)
+            # deadline comes from the *current* definition (it may have changed);
+            # daily check-ins expire at next local midnight, the rest by window
             defn = await session.get(CheckinDefinition, inst.definition_id)
-            due = from_utc_iso(inst.scheduled_utc) + timedelta(minutes=defn.due_window_minutes)
+            due = _due_utc(inst.scheduled_utc, defn, _schedule_of(defn), settings.timezone)
             if due <= now:
                 inst.status = STATUS_MISSED
                 inst.missed_at = now_iso
@@ -425,7 +462,13 @@ async def _process_reminders(settings: Settings, db: Database, now: datetime) ->
             defn = await session.get(CheckinDefinition, inst.definition_id)
             if not defn.reminder_minutes or inst.reminder_sent_at:
                 continue
-            cutoff = from_utc_iso(inst.scheduled_utc) + timedelta(minutes=defn.reminder_minutes)
+            schedule = _schedule_of(defn)
+            due = _due_utc(inst.scheduled_utc, defn, schedule, settings.timezone)
+            if schedule is not None and schedule.repeat == REPEAT_DAILY:
+                # daily: reminder counts *backwards* from the midnight deadline
+                cutoff = due - timedelta(minutes=defn.reminder_minutes)
+            else:
+                cutoff = from_utc_iso(inst.scheduled_utc) + timedelta(minutes=defn.reminder_minutes)
             if cutoff <= now:
                 try:
                     await pushover.send(settings)
