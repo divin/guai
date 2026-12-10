@@ -61,6 +61,21 @@ def _schedule_of(defn: CheckinDefinition) -> Schedule | None:
         return None
 
 
+def _display_question(
+    defn: CheckinDefinition, schedule: Schedule | None, scheduled_local: str
+) -> str:
+    """Question label for the device pending list.
+
+    Definitions with several times per day produce identical cards for every
+    occurrence; the occurrence time is appended so the watch can tell them
+    apart ("Did you take your medication? (21:00)").
+    """
+    times = schedule.times if schedule is not None else None
+    if times and len(times) > 1 and scheduled_local[11:16] in times:
+        return f"{defn.title} ({scheduled_local[11:16]})"
+    return defn.title
+
+
 def _due_utc(sched_utc: str, defn: CheckinDefinition, schedule: Schedule | None, tz) -> datetime:
     """Answer deadline (aware UTC) for an instance.
 
@@ -271,11 +286,12 @@ async def list_pending(db: Database, tz=None) -> list[dict]:
         )
         out = []
         for inst, defn in (await session.execute(stmt)).all():
-            due = _due_utc(inst.scheduled_utc, defn, _schedule_of(defn), tz or UTC)
+            schedule = _schedule_of(defn)
+            due = _due_utc(inst.scheduled_utc, defn, schedule, tz or UTC)
             out.append(
                 {
                     "instance_id": inst.id,
-                    "question": defn.title,
+                    "question": _display_question(defn, schedule, inst.scheduled_local),
                     "answer_type": defn.answer_type,
                     "options": json.loads(defn.options) if defn.options else None,
                     "scale": (
@@ -378,7 +394,13 @@ async def _materialise_instances(settings: Settings, db: Database, now: datetime
                 logger.warning("check-in %s has an invalid schedule; skipping", defn.id)
                 continue
 
-            for local_dt in occurrences(schedule, start_local, now_local):
+            # Daily check-ins materialize at the start of the local day so they
+            # are answerable all day, before their scheduled time; the answer
+            # deadline (next local midnight) still bounds them.
+            window_end = now_local
+            if schedule.repeat == REPEAT_DAILY:
+                window_end = datetime.combine(now_local.date(), dtime.max)
+            for local_dt in occurrences(schedule, start_local, window_end):
                 sched_utc = to_utc_iso(local_dt, tz)
                 if (defn.id, sched_utc) in existing:
                     continue
@@ -408,7 +430,11 @@ async def _materialise_instances(settings: Settings, db: Database, now: datetime
                 session.add(instance)
                 await session.flush()  # assign the id so we can notify for it
                 existing.add((defn.id, sched_utc))
-                created.append(instance.id)
+                # Daily check-ins skip the creation ping: they materialize at
+                # midnight, and a 00:00 Pushover ping is not a welcome guest.
+                # Their single notification is the pre-midnight reminder.
+                if schedule.repeat != REPEAT_DAILY:
+                    created.append(instance.id)
 
             if schedule.repeat == REPEAT_ONCE:
                 once = datetime.strptime(schedule.scheduled_at or "", "%Y-%m-%dT%H:%M")

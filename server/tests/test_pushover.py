@@ -74,11 +74,14 @@ async def _field(db, sql):
 
 
 async def test_due_notification_is_generic_and_records_sent(monkeypatch, migrated_db_path):
+    # weekly keeps the creation ping; daily check-ins only ping via their
+    # pre-midnight reminder (see test_checkins)
+    weekly = _def(schedule={"repeat": "weekly", "days": [1], "times": ["09:00"]})
     fake = _patch_client(monkeypatch, [FakeResponse()])
     settings = _settings(migrated_db_path, pushover_token="pt", pushover_user="pu")
     db = Database(migrated_db_path)
     try:
-        await checkins.create_definition(db, _def())
+        await checkins.create_definition(db, weekly)
         await checkins.tick(settings, db, datetime(2026, 10, 19, 9, 0, tzinfo=UTC))
 
         assert len(fake.posts) == 1

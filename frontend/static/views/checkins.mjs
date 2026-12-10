@@ -187,7 +187,7 @@ export const Checkins = {
             <label class="field" id="window-field" ${form.repeat === "daily" ? "hidden" : ""}><span class="t">Answer window (minutes, 5–1440)</span><input type="number" name="due_window" value="${form.due_window}" min="5" max="1440"></label>
             <label class="field"><span class="t" id="reminder-label">${form.repeat === "daily" ? "Reminder (minutes before midnight, 0=off/10–1440)" : "Reminder (minutes, 0=off/10–1440)"}</span><input type="number" name="reminder" value="${form.reminder}" min="0" max="1440"></label>
           </div>
-          <p class="muted" id="daily-window-note" ${form.repeat === "daily" ? "" : "hidden"}>Daily check-ins stay answerable until you answer them, and expire at midnight (local time).</p>
+          <p class="muted" id="daily-window-note" ${form.repeat === "daily" ? "" : "hidden"}>Daily check-ins are available from the start of the day (all occurrences pending from midnight), can be answered any time, and expire at midnight (local time).</p>
           <div id="form-errors"></div>
           <div class="row" style="margin-top:0.8rem">
             <button class="btn primary" type="submit">Save</button>

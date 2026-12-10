@@ -445,10 +445,24 @@ async def test_daily_stays_pending_past_window_until_midnight(settings, migrated
         await checkins.tick(settings, db, datetime(2026, 10, 19, 23, 0, tzinfo=UTC))
         assert await _counts(db, "pending") == 1
         assert await _counts(db, "missed") == 2
-        # at next midnight the answer window closes
+        # at next midnight the answer window closes — and the new day's
+        # instance materializes in the same tick (available all day)
         await checkins.tick(settings, db, datetime(2026, 10, 20, 0, 0, tzinfo=UTC))
         assert await _counts(db, "missed") == 3
-        assert await _counts(db, "pending") == 0
+        assert await _counts(db, "pending") == 1
+        from sqlalchemy import select
+
+        from guai_hub.models import CheckinInstance
+
+        async with db.session_factory() as s:
+            sched = (
+                await s.execute(
+                    select(CheckinInstance.scheduled_local).where(
+                        CheckinInstance.status == "pending"
+                    )
+                )
+            ).scalar_one()
+        assert sched == "2026-10-20T09:00:00"
     finally:
         await db.dispose()
 
@@ -502,15 +516,15 @@ async def test_daily_reminder_fires_before_midnight(settings, migrated_db_path, 
         await checkins.create_definition(
             db, checkins_schema(_daily_payload(times=("09:00",), reminder_minutes=240))
         )
-        # 19:59: only the creation ping; the reminder (midnight - 240 min =
-        # 20:00) has not fired yet
+        # 19:59: no ping at all — daily check-ins have no creation ping and the
+        # reminder (midnight - 240 min = 20:00) has not fired yet
         await checkins.tick(settings, db, datetime(2026, 10, 19, 19, 59, tzinfo=UTC))
-        assert len(sent) == 1
+        assert sent == []
         # 20:00: the pre-midnight reminder fires, exactly once
         await checkins.tick(settings, db, datetime(2026, 10, 19, 20, 0, tzinfo=UTC))
-        assert len(sent) == 2
+        assert len(sent) == 1
         await checkins.tick(settings, db, datetime(2026, 10, 19, 21, 0, tzinfo=UTC))
-        assert len(sent) == 2
+        assert len(sent) == 1
     finally:
         await db.dispose()
 
@@ -531,15 +545,72 @@ async def test_daily_backfill_after_midnight_materialises_as_missed(
     db = Database(migrated_db_path)
     try:
         await checkins.create_definition(db, checkins_schema(_daily_payload(times=("09:00",))))
-        # first tick after yesterday's occurrence: all lookback days (Oct 17-19)
-        # have their midnight deadline in the past -> materialise as missed
+        # first tick after downtime: Oct 17-19 have their midnight deadline in
+        # the past -> materialise as missed; today's (Oct 20 09:00) is pending
+        # all day despite its scheduled time being in the future
         await checkins.tick(settings, db, datetime(2026, 10, 20, 8, 0, tzinfo=UTC))
         assert await _counts(db, "missed") == 3
-        assert await _counts(db, "pending") == 0
-        # a missed backfill never pings "a check-in is waiting"
+        assert await _counts(db, "pending") == 1
+        # neither a missed backfill nor a daily creation ever pings
         assert sent == []
     finally:
         await db.dispose()
+
+
+async def test_daily_materialises_at_start_of_day(settings, migrated_db_path):
+    """A daily occurrence is answerable from midnight, before its scheduled time."""
+    db = Database(migrated_db_path)
+    try:
+        await checkins.create_definition(db, checkins_schema(_daily_payload(times=("09:00",))))
+        # five minutes past midnight: the new day's instance already exists
+        await checkins.tick(settings, db, datetime(2026, 10, 20, 0, 5, tzinfo=UTC))
+        assert await _counts(db, "pending") == 1
+        from sqlalchemy import select
+
+        from guai_hub.models import CheckinInstance
+
+        async with db.session_factory() as s:
+            inst = (
+                await s.execute(select(CheckinInstance).where(CheckinInstance.status == "pending"))
+            ).scalar_one()
+            assert inst.scheduled_local == "2026-10-20T09:00:00"
+        # the midnight tick also expired yesterday's occurrence and backfilled
+        # the remaining lookback days as missed
+        assert await _counts(db, "missed") == 3
+        # idempotent: re-ticking during the day creates nothing new
+        await checkins.tick(settings, db, datetime(2026, 10, 20, 9, 30, tzinfo=UTC))
+        assert await _counts(db, "pending") == 1
+    finally:
+        await db.dispose()
+
+
+def test_multi_time_pending_questions_carry_time_suffix(client, settings, migrated_db_path):
+    import asyncio
+
+    payload = _def_payload(times=("09:00", "21:00"))
+    client.post("/api/checkins", json=payload).json()
+    db = Database(migrated_db_path)
+    asyncio.run(checkins.tick(settings, db, datetime(2026, 10, 19, 21, 0, tzinfo=UTC)))
+    asyncio.run(db.dispose())
+
+    pending = client.get("/api/checkins/pending", headers=auth()).json()
+    questions = sorted(p["question"] for p in pending)
+    assert questions == [
+        "How are you feeling today? (09:00)",
+        "How are you feeling today? (21:00)",
+    ]
+
+
+def test_single_time_daily_question_has_no_suffix(client, settings, migrated_db_path):
+    import asyncio
+
+    client.post("/api/checkins", json=_def_payload(times=("09:00",))).json()
+    db = Database(migrated_db_path)
+    asyncio.run(checkins.tick(settings, db, datetime(2026, 10, 19, 9, 0, tzinfo=UTC)))
+    asyncio.run(db.dispose())
+
+    pending = client.get("/api/checkins/pending", headers=auth()).json()
+    assert pending[0]["question"] == "How are you feeling today?"
 
 
 def checkins_schema(payload):
