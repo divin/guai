@@ -18,6 +18,7 @@ theme = "catppuccin-mocha"
 [extra]
 theme_color = "#282320"
 kohaku_default_theme = "paper"
+kohaku_hide_brand = true
 kohaku_footer_text = "GUAI · Gather · Understand · Anticipate · Insights"
 
 # The former footer social links, now the site header nav.

@@ -6,6 +6,7 @@ theme = "kohaku"
 
 [extra]
 kohaku_default_theme = "dusk"
+kohaku_hide_brand = true
 kohaku_nav = [
     { name = "Overview", path = "#/overview", icon = "fa-home" },
     { name = "Check-ins", path = "#/checkins", icon = "fa-clipboard-check" },
