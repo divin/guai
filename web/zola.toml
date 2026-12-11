@@ -1,7 +1,7 @@
 # GitHub Pages project-site URL for divin/guai.
 base_url = "https://divin.github.io/guai/"
 
-title = "GUAI — your health, understood"
+title = "Guai"
 description = "A private, self-hosted health tracker for Pebble watches."
 author = "Divin Gavran"
 default_language = "en"
@@ -19,7 +19,7 @@ theme = "catppuccin-mocha"
 theme_color = "#282320"
 kohaku_default_theme = "paper"
 kohaku_kanji = "具合"
-kohaku_tagline = "A private, self-hosted health tracker for Pebble watches."
+kohaku_tagline = "Your health, understood."
 kohaku_footer_text = "GUAI · Gather · Understand · Anticipate · Insights"
 
 # The former footer social links, now the site header nav.
