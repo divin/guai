@@ -6,7 +6,8 @@ theme = "kohaku"
 
 [extra]
 kohaku_default_theme = "dusk"
-kohaku_hide_brand = true
+kohaku_kanji = "具合"
+kohaku_tagline = "A private, self-hosted health tracker for Pebble watches."
 kohaku_nav = [
     { name = "Overview", path = "#/overview", icon = "fa-home" },
     { name = "Check-ins", path = "#/checkins", icon = "fa-clipboard-check" },
