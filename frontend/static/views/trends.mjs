@@ -41,7 +41,7 @@ export const Trends = {
     app.innerHTML = `
       <div class="row" style="margin-bottom:0.8rem">
         <h2 class="view-title" style="margin:0;flex:1">Trends</h2>
-        ${Object.keys(PERIODS).map((k) => `<button class="btn" data-period="${k}">${k}</button>`).join(" ")}
+        ${Object.keys(PERIODS).map((k) => `<button class="button" data-period="${k}">${k}</button>`).join(" ")}
       </div>
 
       <div class="card">
@@ -51,8 +51,8 @@ export const Trends = {
 
     app.querySelectorAll("[data-period]").forEach((btn) =>
       btn.addEventListener("click", () => {
-        for (const b of app.querySelectorAll("[data-period]")) b.classList.remove("primary");
-        btn.classList.add("primary");
+        for (const b of app.querySelectorAll("[data-period]")) b.classList.remove("button--primary");
+        btn.classList.add("button--primary");
         renderDaily(app, btn.dataset.period);
       }),
     );
@@ -70,7 +70,7 @@ async function renderDaily(app, daysKey) {
   try {
     rows = await getJSON("/api/daily", { from, to });
   } catch (err) {
-    table.innerHTML = `<p class="error-banner">${friendlyError(err)}</p>`;
+    table.innerHTML = `<p class="state state--error">${friendlyError(err)}</p>`;
     return;
   }
   if (!rows.length) {

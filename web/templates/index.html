@@ -3,8 +3,19 @@
 {% block title %}{{ section.title | default(value=config.title) }}{% endblock %}
 {% block description %}{{ section.extra.tagline | default(value=config.description) }}{% endblock %}
 
+{% block head_extra %}
+  <link rel="stylesheet" href="{{ get_url(path='main.css') }}">
+  <meta name="theme-color" content="{{ config.extra.theme_color }}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ config.title }}">
+  <meta property="og:description" content="{{ config.description }}">
+  <meta property="og:url" content="{{ config.base_url }}">
+  <meta property="og:image" content="{{ get_url(path='images/watchface-dark.png', trailing_slash=false) }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="{{ config.base_url }}">
+{% endblock head_extra %}
+
 {% block content %}
-<main>
     <section class="hero">
         {% if section.extra.image %}
         <img src="{{ get_url(path=section.extra.image) }}" alt="{{ section.extra.image_alt | default(value='') }}" class="hero-image">
@@ -14,10 +25,10 @@
             <p class="tagline">{{ section.extra.tagline }}</p>
             <div class="cta-row">
                 {% if section.extra.cta_text %}
-                <a href="{{ section.extra.cta_url }}" class="btn btn-primary">{{ section.extra.cta_text }}</a>
+                <a href="{{ section.extra.cta_url }}" class="button button--primary">{{ section.extra.cta_text }}</a>
                 {% endif %}
                 {% if section.extra.secondary_text %}
-                <a href="{{ section.extra.secondary_url }}" class="btn btn-secondary">{{ section.extra.secondary_text }}</a>
+                <a href="{{ section.extra.secondary_url }}" class="button button--ghost">{{ section.extra.secondary_text }}</a>
                 {% endif %}
             </div>
         </div>
@@ -26,7 +37,7 @@
     {% if section.extra.features %}
     <section class="features" id="features" aria-label="GUAI features">
         {% for feature in section.extra.features %}
-        <div class="feature-card">
+        <div class="card feature-card">
             <span class="feature-icon">{{ feature.icon }}</span>
             <h2>{{ feature.title }}</h2>
             <p>{{ feature.description }}</p>
@@ -54,5 +65,4 @@
     <section class="content">
         {{ section.content | safe }}
     </section>
-</main>
 {% endblock %}

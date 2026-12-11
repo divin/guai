@@ -1,83 +1,56 @@
-:root {
-  // Aliases onto the kohaku tokens (loaded in main.scss), which follow the
-  // active theme (coal by default, user-switchable to paper).
-  --panel: var(--surface);
-  --fg: var(--ink);
-  --danger: var(--error);
+// Guai dashboard styles, on the kohaku design system (Zola theme).
+// Tokens, reset, base typography, canonical components (buttons, form
+// controls, cards, badges, states), and the app-shell chrome (topbar +
+// bottom nav + theme switch) arrive via /kohaku/kohaku.css; this file holds
+// guai-specific rules only, referencing the runtime tokens (var(--…)).
 
+:root {
   // Secondary surface: a faint lift over the panel.
-  --panel2: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --surface-2: color-mix(in srgb, var(--ink) 6%, var(--surface));
 
   // Project-local secondary data color (forecast bands, pending chips,
   // live-card highlight, links). Deliberately not a kohaku token: it is a
   // data-vis hue, not an accent.
   --accent2: #5b8cff;
 }
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--fg);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-.topbar {
-  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-  padding: 0.6rem 1.2rem; border-bottom: 1px solid var(--border);
-  background: var(--panel);
-}
-.brand { font-size: 1.2rem; margin: 0; letter-spacing: 0.08em; }
-.nav { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.nav a {
-  color: var(--muted); text-decoration: none; padding: 0.3rem 0.7rem;
-  border-radius: 6px;
-}
-.nav a.active, .nav a:hover { color: var(--fg); background: var(--panel2); }
-#theme-toggle {
-  margin-left: auto; border: 1px solid var(--border); background: var(--panel2);
-  color: var(--fg); border-radius: 6px; padding: 0.3rem 0.6rem; cursor: pointer;
-}
-#app { max-width: 980px; margin: 0 auto; padding: 1.2rem; }
-.foot { max-width: 980px; margin: 1rem auto 2rem; padding: 0 1.2rem; color: var(--muted); font-size: 0.85rem; }
+
 
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
-.card {
-  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-  padding: 0.9rem 1rem;
-}
+
+// The .card base (surface, border, padding, column layout) comes from the
+// theme; only guai-specific card parts live here.
 .card h3 { margin: 0 0 0.4rem; font-size: 0.9rem; color: var(--muted); font-weight: 600; }
 .card .big { font-size: 1.6rem; font-weight: 700; }
-.chip {
-  display: inline-block; border-radius: 999px; padding: 0.1rem 0.55rem;
-  font-size: 0.78rem; font-weight: 600;
-}
-.chip.pending { background: rgba(91, 140, 255, 0.18); color: var(--accent2); }
-.chip.answered { background: rgba(76, 195, 138, 0.18); color: var(--accent); }
-.chip.missed { background: rgba(255, 107, 107, 0.18); color: var(--danger); }
+
+// Status badges: semantic modifiers on the canonical .badge (accent-tinted).
+// pending leans on the data-vis blue, answered on --ok, missed on --error.
+.badge.pending { background: rgba(91, 140, 255, 0.18); color: var(--accent2); }
+.badge.answered { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.badge.missed { background: color-mix(in srgb, var(--error) 18%, transparent); color: var(--error); }
+.badge.reliable { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.badge.unreliable { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+
 h2.view-title { margin: 0 0 0.8rem; }
-.empty { color: var(--muted); padding: 2rem 0; text-align: center; border: 1px dashed var(--border); border-radius: 10px; }
-.error-banner { color: var(--danger); background: rgba(255, 107, 107, 0.1); border: 1px solid var(--danger); border-radius: 8px; padding: 0.7rem 0.9rem; margin-bottom: 0.8rem; }
-.btn {
-  border: 1px solid var(--border); background: var(--panel2); color: var(--fg);
-  border-radius: 7px; padding: 0.35rem 0.7rem; cursor: pointer; font-size: 0.9rem;
-}
-.btn:hover { border-color: var(--accent); }
-.btn.danger:hover { border-color: var(--danger); color: var(--danger); }
-.btn.primary { border-color: var(--accent); color: var(--accent); }
-.btn:disabled { opacity: 0.5; cursor: default; }
+
 .row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-.muted { color: var(--muted); }
 a { color: var(--accent2); text-decoration: none; }
 a:hover { text-decoration: underline; }
+
+// Tables are not a kohaku component; keep guai's table rules on tokens.
 table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
 th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
 th { color: var(--muted); font-weight: 600; }
+
+// Bare controls (the views emit plain input/select/textarea, not .input
+// classes) — restyled with the theme's control tokens.
 input, select, textarea {
-  background: var(--panel2); color: var(--fg); border: 1px solid var(--border);
-  border-radius: 6px; padding: 0.35rem 0.5rem; font: inherit;
+  background: var(--surface-2); color: var(--ink); border: 1px solid var(--control-border);
+  border-radius: var(--radius-md); padding: 0.35rem 0.5rem; font: inherit;
 }
 label.field { display: block; margin: 0.6rem 0; }
 label.field span.t { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.2rem; }
-.field-error { color: var(--danger); font-size: 0.82rem; }
+.field-error { color: var(--error); font-size: 0.82rem; }
+
 svg text { fill: var(--muted); font-size: 10px; }
 /* Charts scale to their container (the SVG carries a viewBox). */
 svg.chart { width: 100%; height: auto; display: block; }
@@ -86,7 +59,7 @@ svg.chart { width: 100%; height: auto; display: block; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll table { min-width: 480px; }
 .table-scroll th:first-child,
-.table-scroll td:first-child { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+.table-scroll td:first-child { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
 @media (max-width: 760px) { .charts-row { grid-template-columns: 1fr; } }
 .breakline { word-break: break-word; }
@@ -97,20 +70,20 @@ svg.chart { width: 100%; height: auto; display: block; }
 .trend {
   display: inline-flex; align-items: center; gap: 0.25rem;
   margin-top: 0.4rem; padding: 0.1rem 0.55rem;
-  border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+  border-radius: var(--radius-pill); font-size: 0.78rem; font-weight: 600;
 }
-.trend-good { background: rgba(76, 195, 138, 0.18); color: var(--accent); }
-.trend-bad  { background: rgba(255, 107, 107, 0.18); color: var(--danger); }
-.trend-flat { background: rgba(138, 145, 160, 0.18); color: var(--muted); }
+.trend-good { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.trend-bad  { background: color-mix(in srgb, var(--error) 18%, transparent); color: var(--error); }
+.trend-flat { background: color-mix(in srgb, var(--muted) 18%, transparent); color: var(--muted); }
 
 /* Live-metric cards: prominent, slightly emphasized. */
 .live-card { border-color: var(--accent2); box-shadow: 0 0 0 1px var(--accent2); }
 .live-card .charts-row { margin-top: 0.6rem; }
-.inner-card { background: var(--panel2); }
+.inner-card { background: var(--surface-2); }
 .inner-card h4 { margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 
 /* Readable recent-check-ins table: subtle row separation. */
-.readable-table tbody tr:hover { background: var(--panel2); }
+.readable-table tbody tr:hover { background: var(--surface-2); }
 .readable-table td:first-child { white-space: nowrap; color: var(--muted); }
 
 /* Mobile responsiveness: stack insight cards on narrow screens. */
@@ -122,69 +95,11 @@ svg.chart { width: 100%; height: auto; display: block; }
   .grid { grid-template-columns: 1fr; }
 }
 
-/* --- 1.5.0 mobile pass (step 14.6) ------------------------------------------ */
+/* --- Forecasts view ---------------------------------------------------------- */
 
-/* Comfortable touch targets for controls. */
-.btn,
-.nav a,
-#theme-toggle,
-input,
-select {
-  min-height: 44px;
-}
-@media (min-width: 761px) {
-  /* Desktop keeps the compact header sizing. */
-  .nav a,
-  #theme-toggle {
-    min-height: 0;
-    padding: 0.3rem 0.7rem;
-  }
-  .btn,
-  input,
-  select {
-    min-height: 0;
-  }
-}
-
-@media (max-width: 760px) {
-  /* The header shrinks to brand + theme toggle; navigation moves to the bottom. */
-  .topbar { padding: 0.6rem 1rem; }
-  .topbar .nav { display: none; }
-
-  .bottom-nav {
-    display: flex;
-    position: fixed;
-    left: 0; right: 0; bottom: 0;
-    z-index: 10;
-    background: var(--panel);
-    border-top: 1px solid var(--border);
-    padding: 0.35rem max(0.5rem, env(safe-area-inset-left)) max(0.35rem, env(safe-area-inset-bottom));
-  }
-  .bottom-nav a {
-    flex: 1;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 0.1rem;
-    color: var(--muted); text-decoration: none;
-    font-size: 0.72rem;
-    padding: 0.45rem 0.25rem;
-    border-radius: 8px;
-  }
-  .bottom-nav a.active, .bottom-nav a:hover { color: var(--accent); background: var(--panel2); }
-  .bottom-nav .bi { font-size: 1.15rem; line-height: 1; }
-
-  /* Keep content clear of the fixed bottom bar. */
-  #app { padding-bottom: 5rem; }
-  .foot { padding-bottom: 5rem; }
-}
-
-/* Bottom nav exists only on small screens. */
-.bottom-nav { display: none; }
-/* Forecasts view */
 .forecast-value { font-size: 1.6rem; font-weight: 700; margin: 0.2rem 0; }
-.chip.reliable { background: rgba(76, 195, 138, 0.18); color: var(--accent); }
-.chip.unreliable { background: rgba(255, 184, 77, 0.18); color: var(--warn, #ffb84d); }
 .prob-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.3rem 0; }
 .prob-label { min-width: 6.5rem; font-size: 0.85rem; }
-.prob-track { flex: 1; height: 0.55rem; background: var(--panel2); border-radius: 4px; overflow: hidden; }
+.prob-track { flex: 1; height: 0.55rem; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
 .prob-fill { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
 .prob-pct { min-width: 3rem; text-align: right; font-size: 0.85rem; color: var(--muted); }

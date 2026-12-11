@@ -19,7 +19,7 @@ function escapeHtml(value) {
 }
 
 function typeBadge(type) {
-  return `<span class="chip pending">${escapeHtml(type)}</span>`;
+  return `<span class="badge pending">${escapeHtml(type)}</span>`;
 }
 
 export const Checkins = {
@@ -28,7 +28,7 @@ export const Checkins = {
     try {
       defs = await getJSON("/api/checkins");
     } catch (err) {
-      app.innerHTML = `<div class="error-banner" role="alert">${friendlyError(err)}</div>`;
+      app.innerHTML = `<div class="state state--error" role="alert">${friendlyError(err)}</div>`;
       return;
     }
 
@@ -40,21 +40,21 @@ export const Checkins = {
           <div class="row">
             <h3 style="margin:0;flex:1">${escapeHtml(d.title)}</h3>
             ${typeBadge(d.answer_type)}
-            ${d.active ? "" : `<span class="chip missed">inactive</span>`}
+            ${d.active ? "" : `<span class="badge missed">inactive</span>`}
           </div>
           <p class="muted" style="margin:0.4rem 0">${scheduleSummary(d.schedule)} · ${d.schedule?.repeat === "daily" ? "answerable until midnight" : `window ${d.due_window_minutes}m`} ${d.reminder_minutes ? `· reminder ${d.reminder_minutes}m` : ""}</p>
           <p class="row" style="margin:0.4rem 0">
-            <span class="chip pending">${c.pending || 0} pending</span>
-            <span class="chip answered">${c.answered || 0} answered</span>
-            <span class="chip missed">${c.missed || 0} missed</span>
+            <span class="badge pending">${c.pending || 0} pending</span>
+            <span class="badge answered">${c.answered || 0} answered</span>
+            <span class="badge missed">${c.missed || 0} missed</span>
           </p>
           <div class="row" style="margin-top:0.6rem">
-            <button class="btn" data-act="detail" data-id="${d.id}">History</button>
-            <button class="btn" data-act="edit" data-id="${d.id}">Edit</button>
+            <button class="button" data-act="detail" data-id="${d.id}">History</button>
+            <button class="button" data-act="edit" data-id="${d.id}">Edit</button>
             ${d.active
-              ? `<button class="btn" data-act="deactivate" data-id="${d.id}">Deactivate</button>`
-              : `<button class="btn" data-act="activate" data-id="${d.id}">Activate</button>`}
-            <button class="btn danger" data-act="delete" data-id="${d.id}" ${c.pending + c.answered + c.missed ? "disabled title=\"has history\"" : ""}>Delete</button>
+              ? `<button class="button" data-act="deactivate" data-id="${d.id}">Deactivate</button>`
+              : `<button class="button" data-act="activate" data-id="${d.id}">Activate</button>`}
+            <button class="button button--danger" data-act="delete" data-id="${d.id}" ${c.pending + c.answered + c.missed ? "disabled title=\"has history\"" : ""}>Delete</button>
           </div>
           <div data-history="${d.id}" hidden></div>
         </div>`;
@@ -64,11 +64,11 @@ export const Checkins = {
     app.innerHTML = `
       <div class="row" style="margin-bottom:0.8rem">
         <h2 class="view-title" style="margin:0;flex:1">Check-ins</h2>
-        <button class="btn primary" id="new-checkin">+ New check-in</button>
+        <button class="button button--primary" id="new-checkin">+ New check-in</button>
       </div>
-      <div id="def-list" class="grid">${items || `<div class="empty">No check-ins yet — define your first question.</div>`}</div>
+      <div id="def-list" class="grid">${items || `<div class="state">No check-ins yet — define your first question.</div>`}</div>
       <div id="editor-host"></div>
-      <div class="error-banner" id="checkin-error" role="alert" hidden></div>`;
+      <div class="state state--error" id="checkin-error" role="alert" hidden></div>`;
 
     app.querySelectorAll("[data-act]").forEach((btn) => {
       btn.addEventListener("click", () => this.onAction(btn.dataset.act, btn.dataset.id, app));
@@ -190,8 +190,8 @@ export const Checkins = {
           <p class="muted" id="daily-window-note" ${form.repeat === "daily" ? "" : "hidden"}>Daily check-ins are available from the start of the day (all occurrences pending from midnight), can be answered any time, and expire at midnight (local time).</p>
           <div id="form-errors"></div>
           <div class="row" style="margin-top:0.8rem">
-            <button class="btn primary" type="submit">Save</button>
-            <button class="btn" type="button" id="cancel-edit">Cancel</button>
+            <button class="button button--primary" type="submit">Save</button>
+            <button class="button" type="button" id="cancel-edit">Cancel</button>
           </div>
         </form>
       </div>`;
@@ -245,7 +245,7 @@ export const Checkins = {
       const { errors, form: validated } = validateCheckinForm(gather());
       const errBox = host.querySelector("#form-errors");
       if (Object.keys(errors).length) {
-        errBox.innerHTML = `<div class="error-banner">${Object.values(errors).map(escapeHtml).join("<br>")}</div>`;
+        errBox.innerHTML = `<div class="state state--error">${Object.values(errors).map(escapeHtml).join("<br>")}</div>`;
         return;
       }
       const payload = {
@@ -264,7 +264,7 @@ export const Checkins = {
         host.innerHTML = "";
         this.mount(app);
       } catch (err) {
-        errBox.innerHTML = `<div class="error-banner">${friendlyError(err)}</div>`;
+        errBox.innerHTML = `<div class="state state--error">${friendlyError(err)}</div>`;
       }
     });
   },

@@ -1,56 +1,11 @@
-/* Design tokens: the kohaku design system (vendored submodule) supplies the
-   three themes (paper / dusk / coal); the default theme (dusk) is set via
-   html[data-theme="dusk"] in templates/base.html. The alias block below maps
-   this site's historical token names onto the kohaku tokens. */
-
-@use "kohaku/sass/tokens";
-
-:root {
-    --accent-color: var(--accent);
-    --text-color: var(--ink);
-    --bg-color: var(--bg);
-    --surface-color: var(--surface);
-    --border-color: var(--border);
-}
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+// Guai project-website styles, on the kohaku design system (Zola theme).
+// Tokens, reset, base typography, page skeleton (site header/footer, theme
+// switch), and canonical components (buttons, cards) arrive via
+// /kohaku/kohaku.css; this file holds site-specific rules only, referencing
+// the runtime tokens (var(--…)) — no Sass-side imports of kohaku.
 
 html {
     scroll-behavior: smooth;
-}
-
-body {
-    background-color: var(--bg-color);
-    color: var(--text-color);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    line-height: 1.6;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-}
-
-main {
-    flex: 1;
-    width: 100%;
-    max-width: 60rem;
-    margin-inline: auto;
-    padding: 2rem 1rem;
-}
-
-a {
-    color: var(--accent-color);
-    text-decoration: none;
-
-    &:hover,
-    &:focus {
-        text-decoration: underline;
-    }
 }
 
 /* --- Hero -------------------------------------------------------------- */
@@ -67,8 +22,8 @@ a {
         width: 8.5rem;
         height: auto;
         aspect-ratio: 200 / 228;
-        border: 1px solid var(--border-color);
-        border-radius: 0.9rem;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
         object-fit: cover;
         box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 28%);
     }
@@ -93,43 +48,8 @@ a {
     margin-top: 1.5rem;
 }
 
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px; /* comfortable touch target */
-    padding: 0.6rem 1.4rem;
-    border-radius: 0.5rem;
-    font-weight: 600;
-    text-decoration: none;
-    transition: transform 0.15s ease, background-color 0.15s ease;
-
-    &:hover {
-        text-decoration: none;
-        transform: translateY(-2px);
-    }
-
-    &.btn-primary {
-        background-color: var(--accent-color);
-        color: var(--bg-color);
-
-        &:hover {
-            background-color: color-mix(in srgb, var(--accent-color) 85%, black);
-        }
-    }
-
-    &.btn-secondary {
-        background-color: transparent;
-        border: 1px solid var(--accent-color);
-        color: var(--accent-color);
-
-        &:hover {
-            background-color: color-mix(in srgb, var(--accent-color) 15%, transparent);
-        }
-    }
-}
-
 /* --- Feature cards ----------------------------------------------------- */
+/* The .card base (surface, border, padding) comes from the theme. */
 
 .features {
     display: grid;
@@ -139,11 +59,6 @@ a {
 }
 
 .feature-card {
-    background-color: var(--surface-color);
-    border: 1px solid var(--border-color);
-    border-radius: 0.75rem;
-    padding: 1.5rem;
-
     .feature-icon {
         font-size: 2rem;
         display: block;
@@ -181,9 +96,9 @@ a {
 
 .screenshot-card {
     overflow: hidden;
-    background: var(--surface-color);
-    border: 1px solid var(--border-color);
-    border-radius: 0.85rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
 
     > a {
         display: block;
@@ -200,7 +115,7 @@ a {
 
     figcaption {
         padding: 0.75rem 1rem;
-        color: var(--text-color);
+        color: var(--ink);
         font-size: 0.9rem;
         opacity: 0.8;
     }
@@ -236,16 +151,16 @@ a {
     code {
         font-family: ui-monospace, "SF Mono", Menlo, monospace;
         font-size: 0.9em;
-        background-color: var(--surface-color);
-        border: 1px solid var(--border-color);
-        border-radius: 0.25rem;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
         padding: 0.1rem 0.35rem;
     }
 
     pre {
-        background-color: var(--surface-color);
-        border: 1px solid var(--border-color);
-        border-radius: 0.5rem;
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
         padding: 1rem;
         overflow-x: auto;
         margin-bottom: 1rem;
@@ -260,58 +175,7 @@ a {
     img {
         max-width: 100%;
         height: auto;
-        border-radius: 0.5rem;
-    }
-}
-
-/* --- Footer ------------------------------------------------------------- */
-
-footer {
-    border-top: 1px solid var(--border-color);
-    padding: 1.5rem 1rem;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
-    max-width: 60rem;
-    margin-inline: auto;
-    width: 100%;
-
-    p {
-        font-size: 0.9rem;
-        opacity: 0.7;
-    }
-
-    nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1rem;
-    }
-
-    a {
-        min-height: 44px; /* comfortable touch target */
-        display: inline-flex;
-        align-items: center;
-        font-size: 0.9rem;
-    }
-
-    // Theme switcher (kohaku theme-switch.js).
-    .theme-field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.25rem;
-        font-size: 0.8rem;
-        color: var(--muted);
-    }
-
-    select {
-        font: inherit;
-        padding: 0.35rem 0.5rem;
-        border: 1px solid var(--border-color);
-        border-radius: 6px;
-        background: var(--bg-color);
-        color: var(--text-color);
+        border-radius: var(--radius-md);
     }
 }
 

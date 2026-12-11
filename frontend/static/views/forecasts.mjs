@@ -70,8 +70,8 @@ export function latestForecast(rows, metric) {
 
 export function reliabilityTag(reliable) {
   return reliable
-    ? '<span class="chip reliable">reliable</span>'
-    : '<span class="chip unreliable">not yet reliable</span>';
+    ? '<span class="badge reliable">reliable</span>'
+    : '<span class="badge unreliable">not yet reliable</span>';
 }
 
 // Muted evidence line: what the model scored vs the baseline suite.
@@ -104,7 +104,7 @@ export const Forecasts = {
         getJSON("/api/forecasts"),
       ]);
     } catch (err) {
-      app.innerHTML = `<div class="error-banner" role="alert">${friendlyError(err)}</div>`;
+      app.innerHTML = `<div class="state state--error" role="alert">${friendlyError(err)}</div>`;
       return;
     }
 
@@ -150,7 +150,7 @@ export const Forecasts = {
           <h3>Metrics</h3>
           <p class="muted">Pick which metrics get nightly forecasts. Deleted check-ins disappear automatically.</p>
           <div id="metric-toggles">${toggles}</div>
-          <div class="error-banner" id="metric-error" role="alert" hidden></div>
+          <div class="state state--error" id="metric-error" role="alert" hidden></div>
         </div>`;
 
       app.querySelectorAll("#metric-toggles input[type=checkbox]").forEach((box) => {

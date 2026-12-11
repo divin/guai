@@ -28,7 +28,7 @@ export const Settings = {
       location = config.location;
       version = config.server_version;
     } catch (err) {
-      app.innerHTML = `<div class="error-banner" role="alert">${friendlyError(err)}</div>`;
+      app.innerHTML = `<div class="state state--error" role="alert">${friendlyError(err)}</div>`;
       return;
     }
 
@@ -43,17 +43,17 @@ export const Settings = {
         </p>
         <div class="row">
           <input id="loc-search" placeholder="Search city or postcode" style="width:260px">
-          <button class="btn primary" id="loc-go">Search</button>
+          <button class="button button--primary" id="loc-go">Search</button>
         </div>
         <p id="loc-results"></p>
-        <div class="error-banner" id="loc-error" role="alert" hidden></div>
+        <div class="state state--error" id="loc-error" role="alert" hidden></div>
       </div>
 
       <div class="card" style="margin-top:1rem">
         <h3>Export (CSV)</h3>
         <p class="muted">Download your data — your data, your server.</p>
         <div class="row">${Object.entries(ExportKinds)
-          .map(([kind, label]) => `<a class="btn" href="/api/export.csv?kind=${kind}" download>${label}</a>`)
+          .map(([kind, label]) => `<a class="button" href="/api/export.csv?kind=${kind}" download>${label}</a>`)
           .join("\n")}</div>
       </div>
 
@@ -82,7 +82,7 @@ export const Settings = {
             (r) =>
               `<div class="row" style="margin:0.2rem 0">
                 <span>${escapeHtml(r.name)}${r.country ? `, ${escapeHtml(r.country)}` : ""} <span class="muted">(${r.latitude}, ${r.longitude})</span></span>
-                <button class="btn" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${escapeHtml(r.name)}">Use this</button>
+                <button class="button" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${escapeHtml(r.name)}">Use this</button>
               </div>`,
           )
           .join("");

@@ -180,7 +180,7 @@ export const Overview = {
         weatherError = true;
       }
     } catch (err) {
-      app.innerHTML = `<div class="error-banner" role="alert">${escapeHtml(String((err && err.message) || err))}</div>`;
+      app.innerHTML = `<div class="state state--error" role="alert">${escapeHtml(String((err && err.message) || err))}</div>`;
       return;
     }
 
@@ -253,8 +253,8 @@ export const Overview = {
           </select>
         </div>
         <div class="charts-row">
-          ${liveActivity.length ? `<div class="card inner-card"><h4>Steps · ${liveTitle}</h4>${liveStepsChart}</div>` : `<div class="card inner-card"><h4>Steps · ${liveTitle}</h4><div class="empty">No steps data for this period.${staleHint}</div></div>`}
-          ${liveHr.length ? `<div class="card inner-card"><h4>Heart rate · ${liveTitle}</h4>${liveHrChart}</div>` : `<div class="card inner-card"><h4>Heart rate · ${liveTitle}</h4><div class="empty">No heart-rate data for this period.${staleHint}</div></div>`}
+          ${liveActivity.length ? `<div class="card inner-card"><h4>Steps · ${liveTitle}</h4>${liveStepsChart}</div>` : `<div class="card inner-card"><h4>Steps · ${liveTitle}</h4><div class="state">No steps data for this period.${staleHint}</div></div>`}
+          ${liveHr.length ? `<div class="card inner-card"><h4>Heart rate · ${liveTitle}</h4>${liveHrChart}</div>` : `<div class="card inner-card"><h4>Heart rate · ${liveTitle}</h4><div class="state">No heart-rate data for this period.${staleHint}</div></div>`}
         </div>
       </div>
 
@@ -265,7 +265,7 @@ export const Overview = {
               ${sleep.length ? `<div class="card"><h3>Sleep · last 30 nights</h3>${barChart({ labels: [...sleep].reverse().map((s) => s.night_date.slice(8, 10)), values: [...sleep].reverse().map((s) => Math.round((s.sleep_seconds || 0) / 360) / 10) })}</div>` : ""}
               ${hr.length ? `<div class="card"><h3>Heart rate · last 7 days</h3>${bandChart({ labels: hrStats.days.map(shortLabel), min: hrStats.min, mid: hrStats.avg, max: hrStats.max })}</div>` : ""}
             </div>`
-          : `<div class="empty">No health data yet — wear your watch and use the GUAI watchface.</div>`
+          : `<div class="state">No health data yet — wear your watch and use the GUAI watchface.</div>`
       }
       ${
         responses.length

@@ -1,0 +1,16 @@
+# GUAI dashboard: a hash-routed SPA built by Zola and served by FastAPI.
+base_url = "/"
+compile_sass = true
+title = "GUAI"
+theme = "kohaku"
+
+[extra]
+kohaku_default_theme = "dusk"
+kohaku_nav = [
+    { name = "Overview", path = "#/overview", icon = "fa-home" },
+    { name = "Check-ins", path = "#/checkins", icon = "fa-clipboard-check" },
+    { name = "Trends", path = "#/trends", icon = "fa-chart-line" },
+    { name = "Forecasts", path = "#/forecasts", icon = "fa-bullseye" },
+    { name = "Settings", path = "#/settings", icon = "fa-sliders-h" },
+]
+kohaku_fontawesome = true

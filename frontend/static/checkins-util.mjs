@@ -5,7 +5,7 @@ export const ANSWER_TYPES = ["boolean", "scale", "single_choice"];
 export const REPEATS = ["daily", "weekly", "once"];
 
 export function statusChip(status) {
-  return `<span class="chip ${Status.normalize(status)}" data-chip="${Status.normalize(status)}">${Status.label(status)}</span>`;
+  return `<span class="badge ${Status.normalize(status)}" data-badge="${Status.normalize(status)}">${Status.label(status)}</span>`;
 }
 
 export const Status = {

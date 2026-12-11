@@ -31,7 +31,7 @@ function base() {
 test("status helpers", () => {
   assert.equal(Status.normalize("missed"), "missed");
   assert.equal(Status.normalize("bogus"), "pending");
-  assert.equal(statusChip("answered").includes("chip answered"), true);
+  assert.equal(statusChip("answered").includes("badge answered"), true);
 });
 
 test("schedule summary renders each repeat", () => {
