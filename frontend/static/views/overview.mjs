@@ -243,9 +243,9 @@ export const Overview = {
         ${card("Missed (all time)", missed.length, "expired answer windows")}
       </div>
 
-      <div class="card live-card" style="margin-top:1rem">
-        <div class="row" style="align-items:center">
-          <h3 style="margin:0;flex:1">Live metrics</h3>
+      <div class="card live-card">
+        <div class="row">
+          <h3>Live metrics</h3>
           <select id="live-period" aria-label="Live period">
             <option value="today">Today</option>
             <option value="7d">Last 7 days</option>
@@ -260,7 +260,7 @@ export const Overview = {
 
       ${
         activity.length || sleep.length || hr.length
-          ? `<div class="charts-row" style="margin-top:1rem">
+          ? `<div class="charts-row">
               ${activity.length ? `<div class="card"><h3>Steps · last 30 days</h3>${lineChart({ labels: stepDaily.map(([d]) => shortLabel(d)), values: stepDaily.map(([, v]) => v) })}</div>` : ""}
               ${sleep.length ? `<div class="card"><h3>Sleep · last 30 nights</h3>${barChart({ labels: [...sleep].reverse().map((s) => s.night_date.slice(8, 10)), values: [...sleep].reverse().map((s) => Math.round((s.sleep_seconds || 0) / 360) / 10) })}</div>` : ""}
               ${hr.length ? `<div class="card"><h3>Heart rate · last 7 days</h3>${bandChart({ labels: hrStats.days.map(shortLabel), min: hrStats.min, mid: hrStats.avg, max: hrStats.max })}</div>` : ""}
@@ -269,7 +269,7 @@ export const Overview = {
       }
       ${
         responses.length
-          ? `<div class="card readable-table" style="margin-top:1rem"><h3>Recent check-in answers</h3><div class="table-scroll"><table>
+          ? `<div class="card readable-table"><h3>Recent check-in answers</h3><div class="table-scroll"><table>
               <thead><tr><th>When</th><th>Question</th><th>Answer</th></tr></thead>
               <tbody>${responses.slice(0, 10).map((r) => `<tr><td>${shortDate(r.submitted_at)}</td><td>${escapeHtml(r.title)}</td><td>${valueText(r.value)}</td></tr>`).join("")}</tbody>
             </table></div></div>`

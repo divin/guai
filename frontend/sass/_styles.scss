@@ -16,6 +16,15 @@
 
 
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
+// All rows share the tallest row's height so cards stay uniform.
+.grid { grid-auto-rows: 1fr; }
+
+// Uniform vertical rhythm between the view's stacked blocks — inline
+// one-off margins replaced by a single rule.
+#app > * + * { margin-block-start: var(--space-4); }
+
+.live-card .row { align-items: center; }
+.live-card .row h3 { margin: 0; flex: 1; }
 
 // The .card base (surface, border, padding, column layout) comes from the
 // theme; only guai-specific card parts live here.
