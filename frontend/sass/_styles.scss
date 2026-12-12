@@ -1,7 +1,7 @@
 // Guai dashboard styles, on the kohaku design system (Zola theme).
 // Tokens, reset, base typography, canonical components (buttons, form
-// controls, cards, badges, states), and the app-shell chrome (topbar +
-// bottom nav + theme switch) arrive via /kohaku/kohaku.css; this file holds
+// controls, cards, badges, states) and the chrome (header with nav tabs +
+// footer + theme switch) arrive via /kohaku/kohaku.css; this file holds
 // guai-specific rules only, referencing the runtime tokens (var(--…)).
 
 :root {

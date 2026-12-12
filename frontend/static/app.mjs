@@ -1,6 +1,6 @@
 // GUAI dashboard boot: hash router, active nav, view mounting. Theme
-// selection is the kohaku app-shell's canonical switch (base-app.html +
-// /scripts/theme-switch.js) — the app renders no theme UI of its own.
+// selection is the kohaku canonical switch shipped by the theme's
+// base.html — the app renders no theme UI of its own.
 
 import { Overview } from "./views/overview.mjs";
 import { Checkins } from "./views/checkins.mjs";
@@ -22,8 +22,8 @@ function currentView() {
 }
 
 function setActiveNav(name) {
-  // The app-shell renders nav links from kohaku_nav; each href is "#/view".
-  for (const link of document.querySelectorAll(".nav a, .bottom-nav a")) {
+  // The theme header renders nav tabs from kohaku_nav; each href is "#/view".
+  for (const link of document.querySelectorAll(".site-nav a")) {
     link.classList.toggle("active", link.getAttribute("href") === `#/${name}`);
   }
 }

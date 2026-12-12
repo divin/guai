@@ -9,10 +9,9 @@ kohaku_default_theme = "dusk"
 kohaku_kanji = "具合"
 kohaku_tagline = "A private, self-hosted health tracker for Pebble watches"
 kohaku_nav = [
-    { name = "Overview", path = "#/overview", icon = "fa-home" },
-    { name = "Check-ins", path = "#/checkins", icon = "fa-clipboard-check" },
-    { name = "Trends", path = "#/trends", icon = "fa-chart-line" },
-    { name = "Forecasts", path = "#/forecasts", icon = "fa-bullseye" },
-    { name = "Settings", path = "#/settings", icon = "fa-sliders-h" },
+    { name = "Overview", path = "#/overview" },
+    { name = "Check-ins", path = "#/checkins" },
+    { name = "Trends", path = "#/trends" },
+    { name = "Forecasts", path = "#/forecasts" },
+    { name = "Settings", path = "#/settings" },
 ]
-kohaku_fontawesome = true
