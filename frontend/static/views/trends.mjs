@@ -19,6 +19,14 @@ function fmtDay(iso) {
   return iso.slice(5).replace("-", "/");
 }
 
+// Only show the selected period: drop any rows outside [from, to] (empty bound = unbounded).
+// The API should already honour the range, but this keeps the table honest if it ever leaks.
+export function filterDailyRows(rows, from, to) {
+  return rows.filter(
+    (r) => (!from || r.local_date >= from) && (!to || r.local_date <= to),
+  );
+}
+
 // Step 14.2: one consistent chip per row — `answered/total` instances, summed over the
 // day's per-definition summaries from /api/daily. A day with instances but no answers
 // renders `0/3` (never blank, `0/0`, or a bare dash); `—` only when the day had no
@@ -41,7 +49,7 @@ export const Trends = {
     app.innerHTML = `
       <div class="row" style="margin-bottom:0.8rem">
         <h2 class="view-title" style="margin:0;flex:1">Trends</h2>
-        ${Object.keys(PERIODS).map((k) => `<button class="button" data-period="${k}">${k}</button>`).join(" ")}
+        ${Object.keys(PERIODS).map((k) => `<button class="button${k === "30" ? " button--primary" : ""}" data-period="${k}">${k === "all" ? "All" : `${k}d`}</button>`).join(" ")}
       </div>
 
       <div class="card">
@@ -73,12 +81,14 @@ async function renderDaily(app, daysKey) {
     table.innerHTML = `<p class="state state--error">${friendlyError(err)}</p>`;
     return;
   }
-  if (!rows.length) {
+  const periodRows = filterDailyRows(rows, from, to);
+  if (!periodRows.length) {
     table.innerHTML = `<p class="muted">No data in this period.</p>`;
     return;
   }
+  const rowsInPeriod = periodRows;
   const header = ["Day", "Steps", "Sleep (h)", "Restful %", "HR avg", "Temp °C", "Precip mm", "Check-ins"];
-  const tbody = rows
+  const tbody = rowsInPeriod
     .map((r) => {
       const chip = checkinChip(r.checkins);
       const chipCell =

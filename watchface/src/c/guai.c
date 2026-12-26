@@ -102,6 +102,7 @@ static int s_lost_timeout_min = LOST_TIMEOUT_DEFAULT_MIN;
 static time_t s_bt_disconnected_at = 0;
 static Layer *s_lost_screen_layer;
 static TextLayer *s_lost_layer;
+static TextLayer *s_lost_time_layer;  // current time shown above the lost-watch message
 
 static void apply_theme(int theme);
 
@@ -407,6 +408,13 @@ static void update_time(void) {
   static char s_time_buf[8];
   strftime(s_time_buf, sizeof(s_time_buf), "%H:%M", t);  // always 24h
   text_layer_set_text(s_time_layer, s_time_buf);
+
+  // Keep the lost-watch screen's clock in step with the dashboard time.
+  if (s_lost_time_layer) {
+    static char s_lost_time_buf[8];
+    strftime(s_lost_time_buf, sizeof(s_lost_time_buf), "%H:%M", t);
+    text_layer_set_text(s_lost_time_layer, s_lost_time_buf);
+  }
 }
 
 #ifdef PBL_HEALTH
@@ -619,6 +627,7 @@ static void apply_theme_to_layers(void) {
     text_layer_set_text_color(s_stat_lbl[i], s_col_muted);
   }
   if (s_lost_layer) text_layer_set_text_color(s_lost_layer, s_theme == 1 ? GColorBlack : GColorWhite);
+  if (s_lost_time_layer) text_layer_set_text_color(s_lost_time_layer, s_theme == 1 ? GColorBlack : GColorWhite);
   if (s_lost_screen_layer) layer_mark_dirty(s_lost_screen_layer);
   layer_mark_dirty(s_bar_layer);
   layer_mark_dirty(s_panel_layer);
@@ -627,6 +636,7 @@ static void apply_theme_to_layers(void) {
 static void set_lost_screen_visible(bool visible) {
   if (s_lost_screen_layer) layer_set_hidden(s_lost_screen_layer, !visible);
   if (s_lost_layer) layer_set_hidden(text_layer_get_layer(s_lost_layer), !visible);
+  if (s_lost_time_layer) layer_set_hidden(text_layer_get_layer(s_lost_time_layer), !visible);
 }
 
 static void lost_screen_update_proc(Layer *layer, GContext *ctx) {
@@ -758,8 +768,17 @@ static void main_window_load(Window *window) {
   layer_set_hidden(s_lost_screen_layer, true);
   layer_add_child(root, s_lost_screen_layer);
 
-  // Keep the message legible and prominent on the otherwise blank screen.
-  s_lost_layer = text_layer_new(GRect(8, 20, bounds.size.w - 16, bounds.size.h - 40),
+  // Current time at the top, with the chosen message below it on the blank screen.
+  s_lost_time_layer = text_layer_new(GRect(0, 12, bounds.size.w, 64),
+                                     FONT_KEY_GOTHIC_28_BOLD,
+                                     s_theme == 1 ? GColorBlack : GColorWhite,
+                                     GTextAlignmentCenter);
+  text_layer_set_font(s_lost_time_layer, s_time_font);
+  layer_set_hidden(text_layer_get_layer(s_lost_time_layer), true);
+  layer_add_child(root, text_layer_get_layer(s_lost_time_layer));
+
+  // Keep the message legible and prominent below the clock.
+  s_lost_layer = text_layer_new(GRect(8, 84, bounds.size.w - 16, bounds.size.h - 92),
                                 FONT_KEY_GOTHIC_24_BOLD,
                                 s_theme == 1 ? GColorBlack : GColorWhite,
                                 GTextAlignmentCenter);
@@ -782,6 +801,7 @@ static void main_window_unload(Window *window) {
   text_layer_destroy(s_hr_layer);
   text_layer_destroy(s_bpm_unit_layer);
   text_layer_destroy(s_lost_layer);
+  text_layer_destroy(s_lost_time_layer);
   layer_destroy(s_lost_screen_layer);
   layer_destroy(s_bar_layer);
   layer_destroy(s_panel_layer);

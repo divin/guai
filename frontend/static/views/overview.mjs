@@ -41,6 +41,26 @@ export function shortLabel(dateStr) {
   return `${dateStr.slice(5, 7)}/${dateStr.slice(8, 10)}`;
 }
 
+// Server condition buckets (WMO mapping in services/weather.py) -> human-readable labels.
+const WEATHER_CONDITION_LABELS = {
+  clear: "Clear",
+  partly_cloudy: "Partly cloudy",
+  cloudy: "Cloudy",
+  fog: "Fog",
+  drizzle: "Drizzle",
+  rain: "Rain",
+  snow: "Snow",
+  thunderstorm: "Thunderstorm",
+};
+
+export function weatherConditionLabel(condition) {
+  if (!condition) return "";
+  if (WEATHER_CONDITION_LABELS[condition]) return WEATHER_CONDITION_LABELS[condition];
+  // Unknown bucket: humanize snake_case instead of showing it raw.
+  const words = condition.replaceAll("_", " ").toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 // Filters point-in-time rows (ISO `event_time`) to the last `days` calendar days
 // including today, by UTC date — a row is a snapshot, not a day, so row counts are
 // never used as day counts. `days = null` keeps everything.
@@ -192,7 +212,7 @@ export const Overview = {
     const hr7 = rowsWithinDays(hr, 7);
     const hrAvg = hr7.length ? Math.round(hr7.reduce((a, r) => a + r.bpm, 0) / hr7.length) : "—";
     const weatherTxt = weather
-      ? `${weather.temperature_c}°C ${weather.condition || ""}`
+      ? `${weather.temperature_c}°C ${weatherConditionLabel(weather.condition)}`.trimEnd()
       : weatherError
         ? "n/a"
         : "—";

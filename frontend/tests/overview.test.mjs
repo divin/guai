@@ -10,6 +10,7 @@ import {
   trendArrow,
   rowsWithinDays,
   intradaySeries,
+  weatherConditionLabel,
 } from "../static/views/overview.mjs";
 
 test("dailyMax groups activity rows by day and keeps max", () => {
@@ -22,6 +23,23 @@ test("dailyMax groups activity rows by day and keeps max", () => {
     ["2026-10-18", 250],
     ["2026-10-19", 300],
   ]);
+});
+
+test("weatherConditionLabel renders human-readable conditions", () => {
+  assert.equal(weatherConditionLabel("clear"), "Clear");
+  assert.equal(weatherConditionLabel("partly_cloudy"), "Partly cloudy");
+  assert.equal(weatherConditionLabel("cloudy"), "Cloudy");
+  assert.equal(weatherConditionLabel("fog"), "Fog");
+  assert.equal(weatherConditionLabel("drizzle"), "Drizzle");
+  assert.equal(weatherConditionLabel("rain"), "Rain");
+  assert.equal(weatherConditionLabel("snow"), "Snow");
+  assert.equal(weatherConditionLabel("thunderstorm"), "Thunderstorm");
+});
+
+test("weatherConditionLabel humanizes unknown codes and handles empty", () => {
+  assert.equal(weatherConditionLabel("light_rain"), "Light rain");
+  assert.equal(weatherConditionLabel(null), "");
+  assert.equal(weatherConditionLabel(""), "");
 });
 
 test("dailyMax skips absent values", () => {

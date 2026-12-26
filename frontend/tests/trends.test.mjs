@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { checkinChip } from "../static/views/trends.mjs";
+import { checkinChip, filterDailyRows } from "../static/views/trends.mjs";
 
 test("checkinChip renders a dash only when the day had no instances", () => {
   assert.equal(checkinChip(undefined), "—");
@@ -26,6 +26,23 @@ test("checkinChip aggregates multiple definitions per day", () => {
     }),
     "1/3",
   );
+});
+
+test("filterDailyRows keeps only rows inside the selected period", () => {
+  const rows = [
+    { local_date: "2026-10-20" },
+    { local_date: "2026-11-15" },
+    { local_date: "2026-12-01" },
+  ];
+  assert.deepEqual(
+    filterDailyRows(rows, "2026-11-01", "2026-11-30").map((r) => r.local_date),
+    ["2026-11-15"],
+  );
+});
+
+test("filterDailyRows with no bounds keeps everything (all)", () => {
+  const rows = [{ local_date: "2026-10-20" }, { local_date: "2026-12-01" }];
+  assert.deepEqual(filterDailyRows(rows, "", "2026-12-01"), rows);
 });
 
 test("checkinChip tolerates missing counters in a summary", () => {

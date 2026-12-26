@@ -143,12 +143,23 @@ async def daily_rows(
         dates.setdefault(local_date_of(row.event_time, tz), {}).setdefault("weather", []).append(
             row
         )
+
+    # Check-in rows must honour the requested range too: otherwise every day
+    # that ever had a check-in leaks into the result as a check-in-only row.
+    def in_range(local_day: str) -> bool:
+        return (not from_local or local_day >= from_local) and (
+            not to_local or local_day <= to_local
+        )
+
     for inst, defn in inst_rows:
-        if inst.status == "missed":
-            slot = dates.setdefault(inst.scheduled_local[:10], {}).setdefault("checkins", {})
-            summary = slot.setdefault(defn.id, {"answered": 0, "missed": 0, "values": []})
-            summary["missed"] += 1
+        if inst.status != "missed" or not in_range(inst.scheduled_local[:10]):
+            continue
+        slot = dates.setdefault(inst.scheduled_local[:10], {}).setdefault("checkins", {})
+        summary = slot.setdefault(defn.id, {"answered": 0, "missed": 0, "values": []})
+        summary["missed"] += 1
     for resp, inst in resp_rows:
+        if not in_range(inst.scheduled_local[:10]):
+            continue
         slot = dates.setdefault(inst.scheduled_local[:10], {}).setdefault("checkins", {})
         summary = slot.setdefault(inst.definition_id, {"answered": 0, "missed": 0, "values": []})
         summary["answered"] += 1

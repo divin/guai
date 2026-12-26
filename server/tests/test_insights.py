@@ -118,6 +118,56 @@ def test_daily_aggregation(client, settings, migrated_db_path):
     assert d20["temp_avg_c"] == -1.0  # the extra weather row lands on its own day
 
 
+def test_daily_range_excludes_checkin_only_days_outside_range(client, migrated_db_path):
+    import asyncio
+
+    from guai_hub.database import Database
+    from guai_hub.models import CheckinInstance
+
+    client.post(
+        "/api/sync",
+        json={
+            "collected_at": "2026-09-19T10:00:00Z",
+            "activity": {"steps": 8000},
+        },
+        headers=auth(),
+    )
+    defn = client.post(
+        "/api/checkins",
+        json={
+            "title": "Rate day",
+            "answer_type": "scale",
+            "scale_min": 1,
+            "scale_max": 10,
+            "schedule": {"repeat": "daily", "times": ["09:00"]},
+        },
+    ).json()
+
+    async def _seed_missed_outside_range():
+        db = Database(migrated_db_path)
+        async with db.session_factory() as s:
+            s.add(
+                CheckinInstance(
+                    definition_id=defn["id"],
+                    scheduled_local="2026-09-17T09:00:00",
+                    scheduled_utc="2026-09-17T09:00:00Z",
+                    status="missed",
+                )
+            )
+            await s.commit()
+        await db.dispose()
+
+    asyncio.run(_seed_missed_outside_range())
+
+    # The 2026-09-17 missed check-in must not leak a check-in-only row into 18-20.
+    rows = client.get("/api/daily", params={"from": "2026-09-18", "to": "2026-09-20"}).json()
+    assert [r["local_date"] for r in rows] == ["2026-09-19"]
+
+    # ...but it is still reported when its own day is in range.
+    rows = client.get("/api/daily", params={"from": "2026-09-17", "to": "2026-09-17"}).json()
+    assert [r["local_date"] for r in rows] == ["2026-09-17"]
+
+
 async def _store_weather(db, event_time, **fields):
     from guai_hub.models import Weather
 
